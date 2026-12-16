@@ -655,16 +655,19 @@ public enum AVColorSpace: UInt32 {
   case CHROMA_DERIVED_CL
   /// ITU-R BT.2100-0, ICtCp
   case ICTCP
+  /// SMPTE ST 2128, IPT-C2
+  case IPT_C2
+  /// YCgCo-R with an even bit-depth increase
+  case YCGCO_RE
+  /// YCgCo-R with an odd bit-depth increase
+  case YCGCO_RO
 
   var native: CFFmpeg.AVColorSpace {
     CFFmpeg.AVColorSpace(rawValue)
   }
 
   init(native: CFFmpeg.AVColorSpace) {
-    guard let space = AVColorSpace(rawValue: native.rawValue) else {
-      fatalError("Unknown color space: \(native)")
-    }
-    self = space
+    self = AVColorSpace(rawValue: native.rawValue) ?? .UNSPECIFIED
   }
 
   /// Return the color space corresponding to name, or `nil` if the color space does not exist.
@@ -672,10 +675,10 @@ public enum AVColorSpace: UInt32 {
   /// - Parameter name: The name of the color space.
   public init?(name: String) {
     let space = av_color_space_from_name(name)
-    guard space >= 0 else {
+    guard let rawValue = UInt32(exactly: space) else {
       return nil
     }
-    self = AVColorSpace(rawValue: UInt32(space))!
+    self.init(rawValue: rawValue)
   }
 
   // The name of the color space.

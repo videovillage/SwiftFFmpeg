@@ -5,17 +5,45 @@
 //  Created by sunlubo on 2019/1/25.
 //
 
+import CFFmpeg
 import XCTest
 
 @testable import SwiftFFmpeg
 
 final class AVFrameTests: XCTestCase {
 
+  private typealias AVFrame = SwiftFFmpeg.AVFrame
+
   static var allTests = [
     ("testAlloc", testAlloc),
     ("testRef", testRef),
     ("testUnref", testUnref),
+    ("testColorSpaceMetadata", testColorSpaceMetadata),
   ]
+
+  func testColorSpaceMetadata() {
+    let parameters = SwiftFFmpeg.AVCodecParameters()
+    let frame = AVFrame()
+    for (native, expected) in [
+      (AVCOL_SPC_BT709, SwiftFFmpeg.AVColorSpace.BT709),
+      (AVCOL_SPC_IPT_C2, .IPT_C2),
+      (AVCOL_SPC_YCGCO_RE, .YCGCO_RE),
+      (AVCOL_SPC_YCGCO_RO, .YCGCO_RO),
+    ] {
+      parameters.native.pointee.color_space = native
+      frame.native.pointee.colorspace = native
+      XCTAssertEqual(parameters.colorSpace, expected)
+      XCTAssertEqual(frame.colorSpace, expected)
+      XCTAssertEqual(SwiftFFmpeg.AVColorSpace(name: expected.name), expected)
+    }
+
+    let unrecognized = CFFmpeg.AVColorSpace(rawValue: 255)
+    parameters.native.pointee.color_space = unrecognized
+    frame.native.pointee.colorspace = unrecognized
+    XCTAssertEqual(parameters.colorSpace, .UNSPECIFIED)
+    XCTAssertEqual(frame.colorSpace, .UNSPECIFIED)
+    XCTAssertNil(SwiftFFmpeg.AVColorSpace(name: "unrecognized-color-space"))
+  }
 
   func testAlloc() {
     let f1 = AVFrame()
