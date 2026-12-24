@@ -296,13 +296,27 @@ extension AVFormatContext {
   }
 
   /// Position of the first frame of the component, in `AVTimestamp.timebase` fractional seconds.
+  ///
+  /// This is `AVTimestamp.noPTS` when it is unknown. See `knownStartTime`.
   public var startTime: Int64 {
     native.pointee.start_time
   }
 
+  /// `startTime`, or `nil` when it is unknown.
+  public var knownStartTime: Int64? {
+    AVTimestamp.known(startTime)
+  }
+
   /// Duration of the stream, in `AVTimestamp.timebase` fractional seconds.
+  ///
+  /// This is `AVTimestamp.noPTS` when it is unknown. See `knownDuration`.
   public var duration: Int64 {
     native.pointee.duration
+  }
+
+  /// `duration`, or `nil` when the file does not say, as in a recording that was streamed to disk.
+  public var knownDuration: Int64? {
+    AVTimestamp.known(duration)
   }
 
   /// Total stream bitrate in bit/s, 0 if not available.

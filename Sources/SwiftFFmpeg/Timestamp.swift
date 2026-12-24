@@ -17,6 +17,11 @@ public enum AVTimestamp {
   /// Usually reported by demuxer that work on containers that do not provide either pts or dts.
   public static let noPTS = swift_AV_NOPTS_VALUE // ((int64_t)UINT64_C(0x8000000000000000)) == Int64.min
 
+  /// The timestamp, or `nil` if it is `noPTS`.
+  public static func known(_ timestamp: Int64) -> Int64? {
+    timestamp == noPTS ? nil : timestamp
+  }
+
   /// Compare two timestamps each in its own timebase.
   ///
   /// - Warning: The result of the function is undefined if one of the timestamps is outside the `int64_t` range

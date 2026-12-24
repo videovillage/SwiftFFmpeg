@@ -179,6 +179,17 @@ public final class AVCodecContext {
     set { native.pointee.time_base = newValue }
   }
 
+  /// The timebase of the packets sent to the decoder.
+  ///
+  /// Decoders need it to give trimmed audio and subtitles the right times and durations.
+  ///
+  /// - encoding: Unused.
+  /// - decoding: Set by user, before the codec is opened.
+  public var packetTimebase: AVRational {
+    get { native.pointee.pkt_timebase }
+    set { native.pointee.pkt_timebase = newValue }
+  }
+
   /// Frame counter, set by libavcodec.
   ///
   /// - encoding: Total number of frames passed to the encoder so far.
