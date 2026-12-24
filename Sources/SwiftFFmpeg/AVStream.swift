@@ -37,6 +37,54 @@ public enum AVDiscard: Int32 {
   }
 }
 
+// MARK: - AVDisposition
+
+/// What a stream is for, as flags.
+public struct AVDisposition: OptionSet {
+  /// The stream to choose among others of its type unless the user says otherwise.
+  public static let `default` = AVDisposition(rawValue: AV_DISPOSITION_DEFAULT)
+  /// Not in the original language.
+  public static let dub = AVDisposition(rawValue: AV_DISPOSITION_DUB)
+  /// In the original language.
+  public static let original = AVDisposition(rawValue: AV_DISPOSITION_ORIGINAL)
+  /// A commentary track.
+  public static let comment = AVDisposition(rawValue: AV_DISPOSITION_COMMENT)
+  /// Contains song lyrics.
+  public static let lyrics = AVDisposition(rawValue: AV_DISPOSITION_LYRICS)
+  /// Contains karaoke audio.
+  public static let karaoke = AVDisposition(rawValue: AV_DISPOSITION_KARAOKE)
+  /// Subtitles to show even when the user has not turned subtitles on.
+  public static let forced = AVDisposition(rawValue: AV_DISPOSITION_FORCED)
+  /// For hearing impaired audiences.
+  public static let hearingImpaired = AVDisposition(rawValue: AV_DISPOSITION_HEARING_IMPAIRED)
+  /// For visually impaired audiences.
+  public static let visualImpaired = AVDisposition(rawValue: AV_DISPOSITION_VISUAL_IMPAIRED)
+  /// Audio without voice.
+  public static let cleanEffects = AVDisposition(rawValue: AV_DISPOSITION_CLEAN_EFFECTS)
+  /// A picture attached to the file, such as album art, rather than video.
+  public static let attachedPicture = AVDisposition(rawValue: AV_DISPOSITION_ATTACHED_PIC)
+  /// Sparse thumbnails. Only used with `attachedPicture`.
+  public static let timedThumbnails = AVDisposition(rawValue: AV_DISPOSITION_TIMED_THUMBNAILS)
+  /// Spatial audio that does not follow the listener's head.
+  public static let nonDiegetic = AVDisposition(rawValue: AV_DISPOSITION_NON_DIEGETIC)
+  /// Text that transcribes the sound.
+  public static let captions = AVDisposition(rawValue: AV_DISPOSITION_CAPTIONS)
+  /// Text that describes the picture.
+  public static let descriptions = AVDisposition(rawValue: AV_DISPOSITION_DESCRIPTIONS)
+  /// Timed metadata that is not meant to be shown.
+  public static let metadata = AVDisposition(rawValue: AV_DISPOSITION_METADATA)
+  /// Must be combined with another stream.
+  public static let dependent = AVDisposition(rawValue: AV_DISPOSITION_DEPENDENT)
+  /// A video stream that holds still images.
+  public static let stillImage = AVDisposition(rawValue: AV_DISPOSITION_STILL_IMAGE)
+  /// Holds several layers, such as stereo views.
+  public static let multilayer = AVDisposition(rawValue: AV_DISPOSITION_MULTILAYER)
+
+  public let rawValue: Int32
+
+  public init(rawValue: Int32) { self.rawValue = rawValue }
+}
+
 // MARK: - AVStream
 
 typealias CAVStream = CFFmpeg.AVStream
@@ -76,12 +124,36 @@ public final class AVStream {
   }
 
   /// pts of the first frame of the stream in presentation order, in stream timebase.
+  ///
+  /// This is `AVTimestamp.noPTS` when it is unknown. See `knownStartTime`.
   public var startTime: Int64 {
     native.pointee.start_time
   }
 
+  /// `startTime`, or `nil` when it is unknown.
+  public var knownStartTime: Int64? {
+    AVTimestamp.known(startTime)
+  }
+
+  /// Duration of the stream, in stream timebase.
+  ///
+  /// This is `AVTimestamp.noPTS` when it is unknown. See `knownDuration`.
   public var duration: Int64 {
     native.pointee.duration
+  }
+
+  /// `duration`, or `nil` when it is unknown. Many containers only store the duration of the whole file.
+  public var knownDuration: Int64? {
+    AVTimestamp.known(duration)
+  }
+
+  /// What the stream is for.
+  ///
+  /// - demuxing: Set by libavformat on stream creation or in `AVFormatContext.findStreamInfo(options:)`.
+  /// - muxing: May be set by the caller before `AVFormatContext.writeHeader(options:)`.
+  public var disposition: AVDisposition {
+    get { AVDisposition(rawValue: native.pointee.disposition) }
+    set { native.pointee.disposition = newValue.rawValue }
   }
 
   /// Number of frames in this stream if known or 0.

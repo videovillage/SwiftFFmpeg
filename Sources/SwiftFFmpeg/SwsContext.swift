@@ -219,6 +219,20 @@ public struct SWSColorspace {
 
   public let rawValue: Int32
   public init(rawValue: Int32) { self.rawValue = rawValue }
+
+  /// The coefficients that read pictures with this matrix, or `nil` if it is unspecified or
+  /// libswscale has none for it.
+  public init?(_ colorSpace: AVColorSpace) {
+    switch colorSpace {
+    case .BT709: self = .ITU709
+    case .FCC: self = .FCC
+    case .BT470BG: self = .ITU624
+    case .SMPTE170M: self = .SMPTE170M
+    case .SMPTE240M: self = .SMPTE240M
+    case .BT2020_NCL, .BT2020_CL: self = .BT2020
+    default: return nil
+    }
+  }
 }
 
 public struct SWSColorRange {
@@ -230,4 +244,13 @@ public struct SWSColorRange {
 
   public let rawValue: Int32
   public init(rawValue: Int32) { self.rawValue = rawValue }
+
+  /// The matching range, or `nil` if it is unspecified.
+  public init?(_ range: AVColorRange) {
+    switch range {
+    case .mpeg: self = .MPEG
+    case .jpeg: self = .JPEG
+    case .unspecified: return nil
+    }
+  }
 }
