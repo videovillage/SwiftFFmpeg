@@ -8,6 +8,7 @@
 import CFFmpeg
 
 public final class AVSamples {
+  /// One pointer for each plane: one per channel for planar formats, and a single one for packed formats.
   public let data: UnsafeMutableBufferPointer<UnsafeMutablePointer<UInt8>?>
   public let size: Int
   public let linesize: Int
@@ -30,8 +31,9 @@ public final class AVSamples {
     sampleFormat: AVSampleFormat,
     align: Int = 0
   ) {
-    let data = UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>.allocate(capacity: 4)
-    data.initialize(to: nil)
+    let planeCount = sampleFormat.planeCount(channelCount: channelCount)
+    let data = UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>.allocate(capacity: planeCount)
+    data.initialize(repeating: nil, count: planeCount)
     var linesize = 0 as Int32
     let ret = av_samples_alloc(
       data, &linesize, Int32(channelCount), Int32(sampleCount), sampleFormat.native,
@@ -40,7 +42,7 @@ public final class AVSamples {
     guard ret >= 0 else {
       abort("av_samples_alloc: \(AVError(code: ret))")
     }
-    self.data = UnsafeMutableBufferPointer(start: data, count: 4)
+    self.data = UnsafeMutableBufferPointer(start: data, count: planeCount)
     self.size = Int(ret)
     self.linesize = Int(linesize)
     self.channelCount = channelCount

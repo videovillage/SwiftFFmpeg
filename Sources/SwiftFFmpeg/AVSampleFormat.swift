@@ -88,6 +88,11 @@ public enum AVSampleFormat: Int32 {
     av_sample_fmt_is_planar(native) == 1
   }
 
+  /// The number of data pointers that audio in this format uses.
+  public func planeCount(channelCount: Int) -> Int {
+    isPlanar ? channelCount : min(1, channelCount)
+  }
+
   /// Return the planar alternative form of the given sample format, or `nil` if the planar sample format does not exist.
   ///
   /// If the passed sample format is already in planar format, the format returned is the same as the input.

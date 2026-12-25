@@ -98,7 +98,8 @@ public final class AVFrame {
   ///   `extendedData` must be used in order to access all channels.
   public var extendedData: UnsafeMutableBufferPointer<UnsafeMutablePointer<UInt8>?> {
     get {
-      let count = pixelFormat != .none ? 4 : channelLayout.channelCount
+      // `format` is a pixel format or a sample format, so it can't tell video from audio.
+      let count = width > 0 && height > 0 ? 4 : AVSampleFormat(rawValue: native.pointee.format)?.planeCount(channelCount: channelLayout.channelCount) ?? 0
       return UnsafeMutableBufferPointer(start: native.pointee.extended_data, count: count)
     }
     set { native.pointee.extended_data = newValue.baseAddress }
