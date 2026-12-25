@@ -45,6 +45,23 @@ final class AVFrameTests: XCTestCase {
     XCTAssertNil(SwiftFFmpeg.AVColorSpace(name: "unrecognized-color-space"))
   }
 
+  func testAudioFramesHaveOnePointerPerPlane() throws {
+    for (format, planes) in [(SwiftFFmpeg.AVSampleFormat.floatPlanar, 12), (.float, 1)] {
+      let frame = AVFrame()
+      frame.sampleFormat = format
+      frame.sampleCount = 16
+      av_channel_layout_default(&frame.native.pointee.ch_layout, 12)
+      try frame.allocBuffer()
+      XCTAssertEqual(frame.extendedData.count, planes)
+      XCTAssertTrue(frame.extendedData.allSatisfy { $0 != nil })
+
+      let samples = AVSamples(channelCount: 12, sampleCount: 16, sampleFormat: format)
+      XCTAssertEqual(samples.data.count, planes)
+      XCTAssertTrue(samples.data.allSatisfy { $0 != nil })
+      samples.setSilence()
+    }
+  }
+
   func testAlloc() {
     let f1 = AVFrame()
     f1.width = 1920

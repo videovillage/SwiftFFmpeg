@@ -18,8 +18,11 @@ public struct AVOption {
   /// The offset relative to the context structure where the option value is stored.
   /// It should be 0 for named constants.
   public var offset: Int
+  /// The type of the value, or of each element when `isArray` is true.
   public var type: Kind
-  /// The default value for scalar options.
+  /// Whether the option holds a list of values. Read them with `integers(forKey:searchFlags:)`.
+  public var isArray: Bool
+  /// The default value for scalar options. The text of the default list for arrays.
   public var defaultValue: Any
   /// The minimum valid value for the option.
   public var min: Double
@@ -34,24 +37,31 @@ public struct AVOption {
     self.name = String(cString: cOption.name)
     self.help = String(cString: cOption.help)
     self.offset = Int(cOption.offset)
-    self.type = Kind(rawValue: cOption.type.rawValue)!
+    let isArray = cOption.type.rawValue & AV_OPT_TYPE_FLAG_ARRAY.rawValue != 0
+    self.isArray = isArray
+    self.type = Kind(rawValue: cOption.type.rawValue & ~AV_OPT_TYPE_FLAG_ARRAY.rawValue) ?? .unknown
     self.min = cOption.min
     self.max = cOption.max
     self.flags = Flag(rawValue: cOption.flags)
     self.unit = String(cString: cOption.unit)
 
+    if isArray {
+      // The default's value is a pointer to its description, not to a number or text.
+      self.defaultValue = String(cString: cOption.default_val.arr?.pointee.def) ?? ""
+      return
+    }
     switch type {
-    case .flags, .int, .int64, .uint64, .const, .pixelFormat, .sampleFormat, .duration, .channelLayout:
+    case .flags, .int, .int64, .uint, .uint64, .const, .pixelFormat, .sampleFormat, .duration:
       self.defaultValue = cOption.default_val.i64
     case .double, .float, .rational:
       self.defaultValue = cOption.default_val.dbl
     case .bool:
       self.defaultValue = cOption.default_val.i64 != 0 ? "true" : "false"
-    case .string, .imageSize, .videoRate, .color:
+    case .string, .imageSize, .videoRate, .color, .channelLayout:
       self.defaultValue = String(cString: cOption.default_val.str) ?? "nil"
     case .binary:
       self.defaultValue = 0
-    case .dict:
+    case .dict, .unknown:
       // Cannot set defaults for these types
       self.defaultValue = ""
     }
@@ -85,7 +95,10 @@ extension AVOption: CustomStringConvertible {
 
 extension AVOption {
   // https://github.com/FFmpeg/FFmpeg/blob/master/libavutil/opt.h#L221
+  // The numbers are those of `AVOptionType`, which starts at 1.
   public enum Kind: UInt32 {
+    /// A type that a newer FFmpeg added.
+    case unknown
     case flags
     case int
     case int64
@@ -106,17 +119,20 @@ extension AVOption {
     case videoRate
     case duration
     case color
-    case channelLayout
     case bool
+    case channelLayout
+    case uint
   }
 }
 
 extension AVOption.Kind: CustomStringConvertible {
   public var description: String {
     switch self {
+    case .unknown:
+      return "unknown"
     case .flags:
       return "flags"
-    case .int, .int64, .uint64:
+    case .int, .int64, .uint, .uint64:
       return "integer"
     case .double, .float:
       return "float"
@@ -280,6 +296,27 @@ extension AVOptionSupport {
       var value: Int64 = 0
       try throwIfFail(av_opt_get_int(ptr, key, searchFlags.rawValue, &value))
       return T(value)
+    }
+  }
+
+  /// Returns the values of an option that holds a list of integers.
+  ///
+  /// - Parameters:
+  ///   - key: The name of the option to get.
+  ///   - searchFlags: The flags passed to av_opt_find2.
+  /// - Returns: The values, or an empty array when the list is empty.
+  /// - Throws: AVError
+  public func integers(
+    forKey key: String, searchFlags: AVOption.SearchFlag = .children
+  ) throws -> [Int64] {
+    try withUnsafeObjectPointer { ptr in
+      var count: UInt32 = 0
+      try throwIfFail(av_opt_get_array_size(ptr, key, searchFlags.rawValue, &count))
+      guard count > 0 else { return [] }
+      var values = [Int64](repeating: 0, count: Int(count))
+      try throwIfFail(
+        av_opt_get_array(ptr, key, searchFlags.rawValue, 0, count, AV_OPT_TYPE_INT64, &values))
+      return values
     }
   }
 
