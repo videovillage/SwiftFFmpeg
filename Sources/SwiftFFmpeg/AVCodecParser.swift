@@ -20,11 +20,8 @@ public struct AVCodecParser {
 
   /// several codec IDs are permitted
   public var codecIds: [AVCodecID] {
-    let list = [
-      native.pointee.codec_ids.0, native.pointee.codec_ids.1, native.pointee.codec_ids.2,
-      native.pointee.codec_ids.3,
-    ]
-    return list.map({ AVCodecID(UInt32($0)) }).filter({ $0 != .none })
+    let ids = native.pointee.codec_ids
+    return [ids.0, ids.1, ids.2, ids.3, ids.4, ids.5, ids.6].filter { $0 != .none }
   }
 
   /// Get all registered codec parsers.
@@ -55,7 +52,7 @@ public final class AVCodecParserContext {
   public init?(codecContext: AVCodecContext) {
     precondition(codecContext.codec != nil, "'AVCodecContext.codec' must not be nil.")
 
-    guard let ptr = av_parser_init(Int32(codecContext.codec!.id.rawValue)) else {
+    guard let ptr = av_parser_init(codecContext.codec!.id) else {
       return nil
     }
     self.native = ptr

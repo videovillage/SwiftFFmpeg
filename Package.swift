@@ -13,7 +13,7 @@ let package = Package(
     )
   ],
   dependencies: [
-    .package(url: "https://github.com/videovillage/CFFmpeg.git", revision: "5adf057e3cdeeff3af475bc52f85c0b412e47e42"),
+    .package(url: "https://github.com/videovillage/CFFmpeg.git", revision: "79dc77e2411f280d9ed325ba5fb18121185083f0"),
   ],
   targets: [
     .target(
