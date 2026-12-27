@@ -4,6 +4,18 @@ import XCTest
 @testable import SwiftFFmpeg
 
 final class StreamPropertyTests: XCTestCase {
+  func testParserReportsEveryPortableAnymapCodec() throws {
+    let parser = try XCTUnwrap(SwiftFFmpeg.AVCodecParser.supportedParsers.first {
+      $0.codecIds.contains(AV_CODEC_ID_PGM)
+    })
+    XCTAssertEqual(parser.codecIds, [
+      AV_CODEC_ID_PGM, AV_CODEC_ID_PGMYUV, AV_CODEC_ID_PPM, AV_CODEC_ID_PBM,
+      AV_CODEC_ID_PAM, AV_CODEC_ID_PFM, AV_CODEC_ID_PHM,
+    ])
+    let codec = try XCTUnwrap(AVCodec.findDecoderById(AV_CODEC_ID_PHM))
+    XCTAssertNotNil(SwiftFFmpeg.AVCodecParserContext(codecContext: AVCodecContext(codec: codec)))
+  }
+
   func testMatricesHaveTheirOwnCoefficients() {
     let mapped: [SwiftFFmpeg.AVColorSpace] = [.BT709, .FCC, .BT470BG, .SMPTE170M, .SMPTE240M, .BT2020_NCL, .BT2020_CL]
     for value in UInt32(0)... {

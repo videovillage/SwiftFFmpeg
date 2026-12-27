@@ -1,12 +1,12 @@
 {
-  "originHash" : "486d08b7f4e8dd1ac3e7099461507a7627a0494f7e5a1ff6566f9708f9fd3ada",
+  "originHash" : "ca09f31aec19a0b5726c65d0fba88f694f7718bbf1ddb88015b81f3191191d92",
   "pins" : [
     {
       "identity" : "cffmpeg",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/videovillage/CFFmpeg.git",
       "state" : {
-        "revision" : "5adf057e3cdeeff3af475bc52f85c0b412e47e42"
+        "revision" : "79dc77e2411f280d9ed325ba5fb18121185083f0"
       }
     }
   ],
